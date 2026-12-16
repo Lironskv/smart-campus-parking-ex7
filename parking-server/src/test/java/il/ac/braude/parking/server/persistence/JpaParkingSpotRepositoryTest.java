@@ -195,30 +195,39 @@ class JpaParkingSpotRepositoryTest {
     @Test
     @Order(5)
     void test05_staleVersionAndEntityNonSerializableEnforced() throws Exception {
-        // 1. Architectural guardrail: the @Entity must never cross the socket, only the DTO record may
-        assertFalse(new ParkingSpotEntity() instanceof Serializable,
-                "ParkingSpotEntity must NOT implement Serializable (Entity vs. DTO separation)");
-        assertTrue(Serializable.class.isAssignableFrom(ParkingSpotDTO.class),
-                "ParkingSpotDTO must be Serializable to travel over braude-ocsf-plus");
+        // 1. Entity vs. DTO separation: the managed Entity must NOT be Serializable, the DTO must be
+        ParkingSpotEntity entity = new ParkingSpotEntity();
+        assertFalse(entity instanceof Serializable,
+                "ParkingSpotEntity must NOT implement java.io.Serializable (never send Entities over OCSF)");
 
-        // 2. Reserve EV-02 as S-1001 at version 1 -> @Version bumps it to 2
+        ParkingSpotDTO dto = new ParkingSpotDTO("X-00", "ZONE_X", "AVAILABLE", null, 1);
+        assertTrue(Serializable.class.isInstance(dto),
+                "ParkingSpotDTO must implement java.io.Serializable so it can travel over OCSF sockets");
+
+        // 2. Reserve EV-02 at version 1 -> version 2
         Optional<ParkingSpotDTO> reserved = repository.reserveSpot("EV-02", "S-1001", 1);
-        assertTrue(reserved.isPresent(), "Reservation at the current version 1 must succeed");
-        assertEquals(2, reserved.get().version());
+        assertTrue(reserved.isPresent(), "Reservation of EV-02 at version 1 must succeed");
+        assertEquals("RESERVED", reserved.get().status());
+        assertEquals("S-1001", reserved.get().reservedBy());
+        assertEquals(2, reserved.get().version(), "@Version must increment 1 -> 2 on reserve");
 
-        // 3. Release EV-02 as S-1001 -> @Version bumps it to 3
+        // 3. Owner releases EV-02 -> version 3
         Optional<ParkingSpotDTO> released = repository.releaseSpot("EV-02", "S-1001");
-        assertTrue(released.isPresent(), "The owner S-1001 must be able to release EV-02");
-        assertEquals(3, released.get().version());
+        assertTrue(released.isPresent(), "Owner release of EV-02 must succeed");
+        assertEquals("AVAILABLE", released.get().status());
+        assertNull(released.get().reservedBy());
+        assertEquals(3, released.get().version(), "@Version must increment 2 -> 3 on release");
 
-        // 4. S-2002 tries to reserve with a stale snapshot (version 1) -> must be rejected
-        Optional<ParkingSpotDTO> stale = repository.reserveSpot("EV-02", "S-2002", 1);
-        assertTrue(stale.isEmpty(), "Reservation with stale expectedVersion = 1 must return Optional.empty()");
+        // 4. Another student tries to reserve with the stale version 1 -> must be rejected
+        Optional<ParkingSpotDTO> staleAttempt = repository.reserveSpot("EV-02", "S-2002", 1);
+        assertTrue(staleAttempt.isEmpty(),
+                "Reservation with stale expectedVersion = 1 (current is 3) must return Optional.empty()");
 
-        // 5. The database row is unchanged by the rejected attempt
-        ParkingSpotDTO ev02 = repository.findById("EV-02").orElseThrow();
-        assertEquals("AVAILABLE", ev02.status());
-        assertNull(ev02.reservedBy());
-        assertEquals(3, ev02.version());
+        // Database state must be untouched by the rejected attempt
+        Optional<ParkingSpotDTO> current = repository.findById("EV-02");
+        assertTrue(current.isPresent(), "EV-02 must still exist");
+        assertEquals("AVAILABLE", current.get().status(), "Stale reservation must not change status");
+        assertNull(current.get().reservedBy(), "Stale reservation must not set reservedBy");
+        assertEquals(3, current.get().version(), "Stale reservation must not bump the version");
     }
 }
