@@ -3,7 +3,7 @@
 ## Team Details
 * **Student 1:** Leen Abu Salah | 212920672
 * **Student 2:** Liron Skverchak | 207432642
-* **GitHub Repository:** [https://github.com/your-username/smart-campus-parking-ex7]
+* **GitHub Repository:** [https://github.com/Lironskv/smart-campus-parking-ex7](https://github.com/Lironskv/smart-campus-parking-ex7)
 * **Course:** 61756 - Software Engineering Methods, Braude College of Engineering, Karmiel
 
 ## 4-Layer Architecture Over Hibernate / JPA
