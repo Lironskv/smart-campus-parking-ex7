@@ -1,0 +1,12 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="6. Test - JpaParkingSpotRepositoryTest" type="JUnit" factoryName="JUnit">
+    <module name="parking-server" />
+    <option name="PACKAGE_NAME" value="il.ac.braude.parking.server.persistence" />
+    <option name="MAIN_CLASS_NAME" value="il.ac.braude.parking.server.persistence.JpaParkingSpotRepositoryTest" />
+    <option name="METHOD_NAME" value="" />
+    <option name="TEST_OBJECT" value="class" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>
